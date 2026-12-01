@@ -1,11 +1,11 @@
 # ========================================================================
 # 本文件由 GitHub Actions 自动生成 —— 请勿手工修改，下次运行会被覆盖。
 #
-# 生成时间 : 2026-11-29 12:01 UTC
+# 生成时间 : 2026-12-01 21:14 UTC
 # 数据源   : https://gitlab.com/free9999/ipupdate @ master
 # 抓取范围 : backup/img/1/2/ipp/clash.meta2 / quick / hysteria / hysteria2   [source=ipp]
 # 枚举方式 : GitLab API 枚举
-# 节点数   : 16 个（去重前 18，纯拷贝重复 1，跨格式重复 1）
+# 节点数   : 16 个（去重前 17，纯拷贝重复 1，跨格式重复 0）
 #
 # 该仓库存在三套同名目录（root / backup/.../ip / backup/.../ipp），内容并不相同。
 # 本文件的来源见上面「抓取范围」；换来源用 --source root|ip|ipp。
@@ -19,7 +19,7 @@
 #   cm2-6 🇫🇷           hysteria2  [2001:bc8:32d7:17b::16]:22000  <- backup/img/1/2/ipp/clash.meta2/6/config.yaml
 #   qk-1 🇺🇸            hysteria   38.6.222.131:11008             <- backup/img/1/2/ipp/quick/1/config.yaml
 #   qk-2 🇺🇸            hysteria   38.6.222.132:11008             <- backup/img/1/2/ipp/quick/2/config.yaml
-#   qk-3 🇺🇸            hysteria2  198.247.124.187:23456          <- backup/img/1/2/ipp/quick/3/config.yaml
+#   qk-3               hysteria   quick.634570.xyz:34568         <- backup/img/1/2/ipp/quick/3/config.yaml
 #   hy-1 🇺🇸            hysteria   137.175.82.41:20022            <- backup/img/1/2/ipp/hysteria/1/config.json
 #   hy-2 🇺🇸            hysteria   137.175.82.44:443              <- backup/img/1/2/ipp/hysteria/2/config.json
 #   hy-3 🇩🇪            hysteria   5.83.129.90:54177              <- backup/img/1/2/ipp/hysteria/3/config.json
@@ -141,17 +141,18 @@ proxies:
   protocol: udp
   up: 11
   down: 55
-- name: qk-3 🇺🇸
-  type: hysteria2
-  server: 198.247.124.187
-  port: 23456
-  password: dongtaiwang.com
-  up: 10
-  down: 10
-  sni: www.bing.com
-  skip-cert-verify: true
+- name: qk-3
+  type: hysteria
+  server: quick.634570.xyz
+  port: 34568
+  auth-str: alvin9999.com
+  sni: quick.634570.xyz
+  skip-cert-verify: false
+  protocol: udp
+  up: 20
+  down: 20
   alpn:
-  - h3
+  - hysteria
 - name: hy-1 🇺🇸
   type: hysteria
   server: 137.175.82.41
@@ -245,7 +246,7 @@ proxy-groups:
   - cm2-6 🇫🇷
   - qk-1 🇺🇸
   - qk-2 🇺🇸
-  - qk-3 🇺🇸
+  - qk-3
   - hy-1 🇺🇸
   - hy-2 🇺🇸
   - hy-3 🇩🇪
@@ -268,7 +269,7 @@ proxy-groups:
   - cm2-6 🇫🇷
   - qk-1 🇺🇸
   - qk-2 🇺🇸
-  - qk-3 🇺🇸
+  - qk-3
   - hy-1 🇺🇸
   - hy-2 🇺🇸
   - hy-3 🇩🇪
