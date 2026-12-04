@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T21:14:37+00:00",
+  "generated_at": "2026-12-04T04:24:08+00:00",
   "upstream": "https://gitlab.com/free9999/ipupdate @ master",
   "source": "ipp",
   "source_prefix": "backup/img/1/2/ipp/",
@@ -12,17 +12,17 @@
   "enumerate": "GitLab API 枚举",
   "flag_mode": "emoji",
   "counts": {
-    "解析出节点": 17,
-    "去重后节点": 16,
+    "解析出节点": 16,
+    "去重后节点": 15,
     "sha重复": 1,
     "语义重复": 0,
     "裁掉字段": 5,
     "解析失败": 0,
-    "整文件跳过": 1,
+    "整文件跳过": 2,
     "部分跳过": 0
   },
   "by_type": {
-    "hysteria": 7,
+    "hysteria": 6,
     "hysteria2": 9
   },
   "nodes": [
@@ -81,13 +81,6 @@
       "server": "38.6.222.132",
       "port": 11008,
       "src": "backup/img/1/2/ipp/quick/2/config.yaml"
-    },
-    {
-      "name": "qk-3",
-      "type": "hysteria",
-      "server": "quick.634570.xyz",
-      "port": 34568,
-      "src": "backup/img/1/2/ipp/quick/3/config.yaml"
     },
     {
       "name": "hy-1 🇺🇸",
@@ -177,6 +170,10 @@
   ],
   "errors": [],
   "skipped": [
+    {
+      "file": "backup/img/1/2/ipp/quick/3/config.yaml",
+      "reason": "不支持的节点类型 -> tuic"
+    },
     {
       "file": "backup/img/1/2/ipp/quick/4/config.yaml",
       "reason": "不支持的节点类型 -> tuic"
