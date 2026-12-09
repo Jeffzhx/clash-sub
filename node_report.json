@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T13:36:45+00:00",
+  "generated_at": "2026-12-09T16:52:11+00:00",
   "upstream": "https://gitlab.com/free9999/ipupdate @ master",
   "source": "ipp",
   "source_prefix": "backup/img/1/2/ipp/",
@@ -12,24 +12,24 @@
   "enumerate": "GitLab API 枚举",
   "flag_mode": "emoji",
   "counts": {
-    "解析出节点": 16,
-    "去重后节点": 15,
-    "sha重复": 1,
+    "解析出节点": 18,
+    "去重后节点": 16,
+    "sha重复": 2,
     "语义重复": 0,
     "裁掉字段": 5,
     "解析失败": 0,
-    "整文件跳过": 2,
+    "整文件跳过": 0,
     "部分跳过": 0
   },
   "by_type": {
-    "hysteria": 6,
+    "hysteria": 7,
     "hysteria2": 9
   },
   "nodes": [
     {
       "name": "cm2-1 🇫🇷",
       "type": "hysteria",
-      "server": "62.210.124.132",
+      "server": "62.210.70.191",
       "port": 24667,
       "src": "backup/img/1/2/ipp/clash.meta2/1/config.yaml"
     },
@@ -83,6 +83,13 @@
       "src": "backup/img/1/2/ipp/quick/2/config.yaml"
     },
     {
+      "name": "qk-3 🇺🇸",
+      "type": "hysteria",
+      "server": "204.202.24.20",
+      "port": 35678,
+      "src": "backup/img/1/2/ipp/quick/3/config.yaml"
+    },
+    {
       "name": "hy-1 🇺🇸",
       "type": "hysteria",
       "server": "137.175.82.41",
@@ -134,6 +141,12 @@
   ],
   "duplicates_sha": [
     {
+      "src": "backup/img/1/2/ipp/quick/4/config.yaml",
+      "type": "hysteria",
+      "server": "204.202.24.20",
+      "port": 35678
+    },
+    {
       "src": "backup/img/1/2/ipp/hysteria/4/config.json",
       "type": "hysteria",
       "server": "5.83.129.90",
@@ -169,15 +182,6 @@
     }
   ],
   "errors": [],
-  "skipped": [
-    {
-      "file": "backup/img/1/2/ipp/quick/3/config.yaml",
-      "reason": "不支持的节点类型 -> tuic"
-    },
-    {
-      "file": "backup/img/1/2/ipp/quick/4/config.yaml",
-      "reason": "不支持的节点类型 -> tuic"
-    }
-  ],
+  "skipped": [],
   "partial_skips": []
 }
