@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-13T17:52:24+00:00",
+  "generated_at": "2026-12-15T23:15:33+00:00",
   "upstream": "https://gitlab.com/free9999/ipupdate @ master",
   "source": "ipp",
   "source_prefix": "backup/img/1/2/ipp/",
@@ -13,60 +13,25 @@
   "flag_mode": "emoji",
   "counts": {
     "解析出节点": 18,
-    "去重后节点": 16,
-    "sha重复": 2,
+    "去重后节点": 13,
+    "sha重复": 5,
     "语义重复": 0,
-    "裁掉字段": 5,
+    "裁掉字段": 0,
     "解析失败": 0,
     "整文件跳过": 0,
     "部分跳过": 0
   },
   "by_type": {
-    "hysteria": 7,
-    "hysteria2": 9
+    "hysteria": 9,
+    "hysteria2": 4
   },
   "nodes": [
     {
       "name": "cm2-1 🇫🇷",
       "type": "hysteria",
       "server": "62.210.70.191",
-      "port": 24667,
+      "port": 33221,
       "src": "backup/img/1/2/ipp/clash.meta2/1/config.yaml"
-    },
-    {
-      "name": "cm2-2 🇫🇷",
-      "type": "hysteria2",
-      "server": "2001:bc8:32d7:17b::10",
-      "port": 22000,
-      "src": "backup/img/1/2/ipp/clash.meta2/2/config.yaml"
-    },
-    {
-      "name": "cm2-3 🇫🇷",
-      "type": "hysteria2",
-      "server": "2001:bc8:32d7:17b::11",
-      "port": 22000,
-      "src": "backup/img/1/2/ipp/clash.meta2/3/config.yaml"
-    },
-    {
-      "name": "cm2-4 🇫🇷",
-      "type": "hysteria2",
-      "server": "2001:bc8:32d7:17b::13",
-      "port": 22000,
-      "src": "backup/img/1/2/ipp/clash.meta2/4/config.yaml"
-    },
-    {
-      "name": "cm2-5 🇫🇷",
-      "type": "hysteria2",
-      "server": "2001:bc8:32d7:17b::15",
-      "port": 22000,
-      "src": "backup/img/1/2/ipp/clash.meta2/5/config.yaml"
-    },
-    {
-      "name": "cm2-6 🇫🇷",
-      "type": "hysteria2",
-      "server": "2001:bc8:32d7:17b::16",
-      "port": 22000,
-      "src": "backup/img/1/2/ipp/clash.meta2/6/config.yaml"
     },
     {
       "name": "qk-1 🇺🇸",
@@ -85,30 +50,44 @@
     {
       "name": "qk-3 🇺🇸",
       "type": "hysteria",
-      "server": "204.202.24.20",
+      "server": "204.202.24.21",
       "port": 35678,
       "src": "backup/img/1/2/ipp/quick/3/config.yaml"
+    },
+    {
+      "name": "qk-4 🇺🇸",
+      "type": "hysteria",
+      "server": "204.202.24.22",
+      "port": 35678,
+      "src": "backup/img/1/2/ipp/quick/4/config.yaml"
     },
     {
       "name": "hy-1 🇺🇸",
       "type": "hysteria",
       "server": "137.175.82.41",
-      "port": 20022,
+      "port": 45678,
       "src": "backup/img/1/2/ipp/hysteria/1/config.json"
     },
     {
       "name": "hy-2 🇺🇸",
       "type": "hysteria",
-      "server": "137.175.82.44",
-      "port": 443,
+      "server": "137.175.82.41",
+      "port": 25671,
       "src": "backup/img/1/2/ipp/hysteria/2/config.json"
     },
     {
-      "name": "hy-3 🇩🇪",
+      "name": "hy-3 🇺🇸",
       "type": "hysteria",
-      "server": "5.83.129.90",
-      "port": 54177,
+      "server": "137.175.82.41",
+      "port": 25672,
       "src": "backup/img/1/2/ipp/hysteria/3/config.json"
+    },
+    {
+      "name": "hy-4 🇺🇸",
+      "type": "hysteria",
+      "server": "137.175.82.41",
+      "port": 25673,
+      "src": "backup/img/1/2/ipp/hysteria/4/config.json"
     },
     {
       "name": "hy2-1 🇫🇷",
@@ -141,46 +120,38 @@
   ],
   "duplicates_sha": [
     {
-      "src": "backup/img/1/2/ipp/quick/4/config.yaml",
-      "type": "hysteria",
-      "server": "204.202.24.20",
-      "port": 35678
-    },
-    {
-      "src": "backup/img/1/2/ipp/hysteria/4/config.json",
-      "type": "hysteria",
-      "server": "5.83.129.90",
-      "port": 54177
-    }
-  ],
-  "duplicates_semantic": [],
-  "dropped_fields": [
-    {
       "src": "backup/img/1/2/ipp/clash.meta2/2/config.yaml",
-      "field": "udp",
-      "value": true
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
     },
     {
       "src": "backup/img/1/2/ipp/clash.meta2/3/config.yaml",
-      "field": "udp",
-      "value": true
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
     },
     {
       "src": "backup/img/1/2/ipp/clash.meta2/4/config.yaml",
-      "field": "udp",
-      "value": true
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
     },
     {
       "src": "backup/img/1/2/ipp/clash.meta2/5/config.yaml",
-      "field": "udp",
-      "value": true
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
     },
     {
       "src": "backup/img/1/2/ipp/clash.meta2/6/config.yaml",
-      "field": "udp",
-      "value": true
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
     }
   ],
+  "duplicates_semantic": [],
+  "dropped_fields": [],
   "errors": [],
   "skipped": [],
   "partial_skips": []
