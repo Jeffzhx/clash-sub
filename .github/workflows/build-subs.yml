@@ -1,11 +1,13 @@
-name: build-us-subscription
+name: build-subscriptions
 
 # 每天一次：抓取 GitLab free9999/ipupdate @ master 的 backup/img/1/2/ipp 下
 # clash.meta2 / hysteria / hysteria2 / quick / shadowquic 五个目录的全部配置
-# -> 统一转成 mihomo 节点 -> 只保留美国 IP -> 去重 -> 生成不带分流规则的
-# main.yaml，发布到本仓库的 us 分支（源码留在 main，产物在 us）。
+# -> 统一转成 mihomo 节点 -> 去重 -> 同一份抓取产出两份「不带分流规则」的订阅：
+#   us 分支      main.yaml：只保留 server 位于美国（US）的节点
+#   non-us 分支  main.yaml：排除美国节点，保留其余全部（节点名前缀 = 国家码）
 # 订阅地址（jsDelivr）：
 #   https://fastly.jsdelivr.net/gh/Jeffzhx/clash-sub@us/main.yaml
+#   https://fastly.jsdelivr.net/gh/Jeffzhx/clash-sub@non-us/main.yaml
 
 on:
   schedule:
@@ -14,19 +16,19 @@ on:
     - cron: '23 3 * * *'
   push:
     branches: [main]
-    # 只在「生成逻辑变了」时重建；产物推的是 us 分支，不会再次触发本 workflow。
+    # 只在「生成逻辑变了」时重建；产物推的是 us / non-us 分支，不会再次触发本 workflow。
     paths:
-      - 'us/**'
-      - '.github/workflows/build-us.yml'
+      - 'sub/**'
+      - '.github/workflows/build-subs.yml'
   workflow_dispatch:          # 也能在 Actions 页面点一下手动跑
 
-# 把生成结果推送到 us 分支需要写权限
+# 把生成结果推送到 us / non-us 分支需要写权限
 permissions:
   contents: write
 
 # 定时触发与手动触发撞一起时排队，不要叠跑
 concurrency:
-  group: build-us-subscription
+  group: build-subscriptions
   cancel-in-progress: false
 
 jobs:
@@ -64,24 +66,29 @@ jobs:
           test -d "$RUNNER_TEMP/ipupdate/backup/img/1/2/ipp"
           git -C "$RUNNER_TEMP/ipupdate" log -1 --format='上游 commit: %h %cI %s'
 
-      - name: 生成订阅
+      # 同一份抓取（同一个 --src-dir）跑两遍：only=美国，exclude=非美国。
+      - name: 生成订阅（us + non-us）
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/out"
+          SRC=()
           if [ -d "$RUNNER_TEMP/ipupdate/backup/img/1/2/ipp" ]; then
-            python us/build_us_sub.py --src-dir "$RUNNER_TEMP/ipupdate" \
-              --out "$RUNNER_TEMP/out/main.yaml" --report "$RUNNER_TEMP/out/node_report.json"
+            SRC=(--src-dir "$RUNNER_TEMP/ipupdate")
           else
             echo "::warning::稀疏检出不可用，回退为 GitLab API + raw 抓取"
-            python us/build_us_sub.py \
-              --out "$RUNNER_TEMP/out/main.yaml" --report "$RUNNER_TEMP/out/node_report.json"
           fi
+          mkdir -p "$RUNNER_TEMP/out/us" "$RUNNER_TEMP/out/non-us"
+          python sub/build_sub.py ${SRC[@]+"${SRC[@]}"} --mode only --country US \
+            --out "$RUNNER_TEMP/out/us/main.yaml" \
+            --report "$RUNNER_TEMP/out/us/node_report.json"
+          python sub/build_sub.py ${SRC[@]+"${SRC[@]}"} --mode exclude --country US \
+            --out "$RUNNER_TEMP/out/non-us/main.yaml" \
+            --report "$RUNNER_TEMP/out/non-us/node_report.json"
 
-      # 内核级校验：下载 mihomo 跑 `-t`，配置有任何非法字段/结构会在这里失败、不发布。
+      # 内核级校验：下载 mihomo 逐个跑 `-t`，配置有任何非法字段/结构会在这里失败、不发布。
       # 下载失败（GitHub 网络抖动）只告警不阻断 —— 生成脚本本身已做过白名单裁剪。
       - name: 校验配置（mihomo -t）
         run: |
-          set -uo pipefail
+          set -euo pipefail
           V="v1.19.35"
           BASE="https://github.com/MetaCubeX/mihomo/releases/download/${V}"
           ok=0
@@ -94,33 +101,42 @@ jobs:
             fi
           done
           if [ "$ok" -eq 1 ]; then
-            "$RUNNER_TEMP/mihomo" -v | head -1
+            "$RUNNER_TEMP/mihomo" -v | sed -n '1p'
             mkdir -p "$RUNNER_TEMP/kernel-test"
-            "$RUNNER_TEMP/mihomo" -t -f "$RUNNER_TEMP/out/main.yaml" -d "$RUNNER_TEMP/kernel-test"
+            for f in "$RUNNER_TEMP/out/us/main.yaml" "$RUNNER_TEMP/out/non-us/main.yaml"; do
+              "$RUNNER_TEMP/mihomo" -t -f "$f" -d "$RUNNER_TEMP/kernel-test"
+            done
           else
             echo "::warning::mihomo 下载失败，跳过内核校验"
           fi
 
-      # 产物发布到孤儿分支 us：每次都是单提交（force push），源码永远只在 main。
-      # 推 us 不会触发本 workflow（on.push 只监听 main）。
-      # ⚠ GITHUB_TOKEN 不会自动出现在 env 里（必须经 secrets/github 上下文取），
-      #   第一次跑就是因为直接引用 ${GITHUB_TOKEN} 报 unbound variable 失败的。
-      - name: 发布到 us 分支
+      # 产物发布到孤儿分支 us / non-us：每次都是单提交（force push），源码永远只在 main。
+      # 推这两个分支不会触发本 workflow（on.push 只监听 main）。
+      # ⚠ GITHUB_TOKEN 不会自动出现在 env 里（必须经 secrets 上下文取），
+      #   之前直接引用 ${GITHUB_TOKEN} 报过 unbound variable。
+      - name: 发布到 us 与 non-us 分支
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          cd "$RUNNER_TEMP/out"
-          git init -q -b us
-          git config user.name  "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add main.yaml node_report.json
-          git commit -q -m "chore: 刷新美国节点订阅 $(date -u '+%Y-%m-%d %H:%M UTC')"
           AUTH="$(printf 'x-access-token:%s' "${GH_TOKEN}" | base64 -w0)"
-          git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" push -f \
-            "https://github.com/${GITHUB_REPOSITORY}.git" us
+          publish() {
+            local branch="$1" dir="$2" msg="$3"
+            (
+              cd "$dir"
+              git init -q -b "$branch"
+              git config user.name  "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add main.yaml node_report.json
+              git commit -q -m "${msg} $(date -u '+%Y-%m-%d %H:%M UTC')"
+              git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" push -f \
+                "https://github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${branch}"
+            )
+          }
+          publish us "$RUNNER_TEMP/out/us" "chore: 刷新美国节点订阅"
+          publish non-us "$RUNNER_TEMP/out/non-us" "chore: 刷新非美国节点订阅"
 
 # 关于「定时任务会莫名其妙停掉」：
 #   GitHub 规定，公开仓库若连续 60 天没有任何活动，会自动禁用它的定时工作流。
-#   本 workflow 每天都会往 us 分支推一条提交（生成时间写进 main.yaml 头部，
+#   本 workflow 每天都会往 us / non-us 分支推提交（生成时间写进 main.yaml 头部，
 #   每次内容都不同、必然有提交），仓库不会进入 60 天静默期。

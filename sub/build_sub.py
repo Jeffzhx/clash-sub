@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-build_us_sub.py —— 每日从 GitLab 仓库 free9999/ipupdate（master）的
+build_sub.py —— 每日从 GitLab 仓库 free9999/ipupdate（master）的
 backup/img/1/2/ipp/ 下 5 个目录（clash.meta2 / hysteria / hysteria2 / quick / shadowquic）
-抓取全部配置，统一转成 mihomo 节点，**只保留 server 位于美国（US）的节点**，
-两级去重后整合成一份**不带分流规则**的 Clash / mihomo 订阅。
+抓取全部配置，统一转成 mihomo 节点，按国家过滤、两级去重后整合成一份
+**不带分流规则**的 Clash / mihomo 订阅。
 
-和旧订阅（Jeffzhx/clash-sub，全国家、带 CN 分流、每 2 天）的区别：
+同一份抓取、同一个脚本，用 --mode 产出两种订阅：
+    --mode only    --country US   只保留 server 位于美国（US）的节点（us 分支）
+    --mode exclude --country US   排除美国节点、保留其余全部（non-us 分支）
+exclude 模式下节点名前缀用各节点自己的国家码（FR-hy2-1），国家未知用 XX-。
+
+和旧订阅（Jeffzhx/clash-sub@main，全国家、带 CN 分流、每 2 天）的区别：
     1. 只抓 ipp 那套目录下的 5 个文件夹（多了 shadowquic）；
-    2. 只保留美国 IP（离线 Country.mmdb 判定，域名节点先 DNS 解析再判定）；
+    2. 按国家过滤（离线 GeoLite2-Country 判定，域名节点先 DNS 解析再判定）；
     3. 不带分流规则 —— 没有 GEOSITE/GEOIP/private 等规则，只有一条 MATCH 兜底，
        所有流量走「节点选择」里选中的节点；
     4. 每天跑一次。
@@ -30,10 +35,16 @@ backup/img/1/2/ipp/ 下 5 个目录（clash.meta2 / hysteria / hysteria2 / quick
        能不能通交给运行时 url-test 自己淘汰。
     4. **两级去重**：先按规范化内容 sha256 去纯拷贝，再按
        (type, server, port, username, 凭据) 做语义去重（跨格式同节点）。
-    5. **节点名按源目录槽位**（US-hy-1 / US-qk-2 / US-sq-1 ...），某个节点掉了
+    5. **节点名按源目录槽位**（US-hy-1 / FR-hy2-1 / XX-qk-2 ...），某个节点掉了
        不会让其它节点的名字整体漂移。
     6. **必须 ipv6: true**：只要收了 IPv6 节点，mihomo 的 ipv6:false 会让内核
        拒绝直连 IPv6 节点。
+
+国家判定口径（only / exclude 共用）：
+    - IP 字面量：直接查 GeoLite2-Country 的 country / registered_country。
+    - 域名：DNS 解析（跳过私有/保留地址）后逐个查库，得到国家码集合；
+      **任一解析 IP 在美国即视为美国**（exclude 时保守丢弃）；解析不到 -> 空集。
+    - exclude 模式下国家码为空集的节点照收，名字前缀 XX，报告 country=null。
 
 抓取方式：
     --src-dir DIR   从本地目录读（workflow 里用 git 稀疏检出上游，一次请求拿全，
@@ -42,9 +53,10 @@ backup/img/1/2/ipp/ 下 5 个目录（clash.meta2 / hysteria / hysteria2 / quick
                     单文件失败自动改用 files API）。
 
 用法：
-    python scripts/build_us_sub.py --src-dir /path/to/ipupdate
-    python scripts/build_us_sub.py                 # 远程模式
-    python scripts/build_us_sub.py --dry-run       # 只打印，不写文件
+    python sub/build_sub.py --src-dir /path/to/ipupdate --mode only    --country US --out us.yaml
+    python sub/build_sub.py --src-dir /path/to/ipupdate --mode exclude --country US --out nonus.yaml
+    python sub/build_sub.py                 # 远程模式，默认 --mode only --country US
+    python sub/build_sub.py --dry-run       # 只打印，不写文件
 """
 
 from __future__ import annotations
@@ -115,7 +127,7 @@ USER_AGENT = "clash-us-sub-builder/1.0 (+github-actions)"
 # 过滤条件与协议支持
 # --------------------------------------------------------------------------- #
 
-TARGET_COUNTRY = "US"                 # 只保留 server 位于美国的节点
+TARGET_COUNTRY = "US"                 # 默认过滤依据的国家码（--country 可覆盖）
 
 # 本订阅收这些（都能被 mihomo 原生解析）。
 SUPPORTED_TYPES = {"hysteria", "hysteria2", "anytls", "mieru", "shadowquic"}
@@ -162,7 +174,7 @@ ALLOWED_FIELDS = {
 G_MANUAL = "节点选择"
 G_AUTO = "自动选择"
 
-# 离线 GeoIP 国家库（拿不到就无法判定美国 -> 直接中止，不覆盖现有订阅）。
+# 离线 GeoIP 国家库（拿不到就无法按国家过滤 -> 直接中止，不覆盖现有订阅）。
 # 必须用 GeoLite2-Country 这类返回真实 ISO 国家码的库：
 #   ⚠ Loyalsoldier/geoip 的 Country.mmdb 会把 8.8.8.8 / 1.1.1.1 这类 IP 标成
 #     GOOGLE / CLOUDFLARE / PRIVATE 等「分类码」而不是国家码，拿它判国家会误杀。
@@ -639,7 +651,7 @@ def _lookup_ip(db, ip: str):
 
 
 def open_mmdb(explicit_path: str | None, timeout: int = 45):
-    """拿到一个可用的 maxminddb Reader；拿不到直接抛异常（美国过滤是硬需求）。"""
+    """拿到一个可用的 maxminddb Reader；拿不到直接抛异常（按国家过滤是硬需求）。"""
     import maxminddb
 
     candidates = []
@@ -682,12 +694,12 @@ def open_mmdb(explicit_path: str | None, timeout: int = 45):
 
 
 def country_of(host: str, db, cache: dict):
-    """判定 server 的国家。
+    """判定 server 涉及的国家。
 
-    返回 (国家码或 None, 判定为 US 的 IP 列表, 解析到的全部 IP 列表)。
-    - IP 字面量：直接查库。
-    - 域名：DNS 解析（A/AAAA）后逐个查库，任一解析结果在美国即算美国。
-      解析不到 -> (None, [], [])。
+    返回 (国家码列表, 解析到的全部 IP 列表)：
+    - IP 字面量：直接查库，国家码列表 0 或 1 个元素。
+    - 域名：DNS 解析（A/AAAA，跳过私有/保留地址）后逐个查库，按出现顺序去重。
+      解析不到 -> ([], [])。
     """
     h = normalize_host(host)
     if h in cache:
@@ -714,13 +726,12 @@ def country_of(host: str, db, cache: dict):
                 ips.append(ip)
         except Exception:                 # noqa: BLE001 - 解析失败按未知处理
             ips = []
-    pairs = [(ip, _lookup_ip(db, ip)) for ip in ips]
-    us_ips = [ip for ip, cc in pairs if cc == TARGET_COUNTRY]
-    if us_ips:
-        res = (TARGET_COUNTRY, us_ips, ips)
-    else:
-        first_cc = next((cc for _, cc in pairs if cc), None)
-        res = (first_cc, [], ips)
+    ccs: list[str] = []
+    for ip in ips:
+        cc = _lookup_ip(db, ip)
+        if cc and cc not in ccs:
+            ccs.append(cc)
+    res = (ccs, ips)
     cache[h] = res
     return res
 
@@ -741,8 +752,11 @@ def source_slot(src: str):
     return (parts[0] if parts else "node"), ""
 
 
-def assign_names(nodes: list) -> None:
-    """按**源目录槽位**命名：US-hy-1 / US-qk-2 / US-sq-1 ...
+def assign_names(nodes: list, labels: list) -> None:
+    """按**源目录槽位**命名：US-hy-1 / FR-hy2-1 / XX-qk-2 ...
+
+    labels 与 nodes 一一对应：only 模式统一是目标国家码（US）；
+    exclude 模式是各节点自己的国家码（未知用 XX）。
 
     为什么不用「按协议计数」：那样一旦某个节点掉了，后面所有节点的编号都会
     整体前移，用户手动钉死的选择就串位了。按源槽位命名则一个萝卜一个坑。
@@ -758,14 +772,14 @@ def assign_names(nodes: list) -> None:
 
     total = Counter(bases)
     used: dict = {}
-    for n, base in zip(nodes, bases):
+    for n, base, label in zip(nodes, bases, labels):
         if total[base] == 1:
             core = base
         else:
             k = used.get(base, 0)
             used[base] = k + 1
             core = f"{base}-{chr(ord('a') + k)}"
-        name = f"{TARGET_COUNTRY}-{core}"
+        name = f"{label}-{core}"
 
         ordered = {"name": name}
         for k, v in n.items():
@@ -826,7 +840,7 @@ def build_config(nodes: list) -> dict:
     ]
 
     # 不带分流规则：没有 GEOSITE/GEOIP/private 之类的规则，只有一条 MATCH 兜底，
-    # 所有流量都走「节点选择」里选中的节点（默认 自动选择 -> 延迟最低的美国节点）。
+    # 所有流量都走「节点选择」里选中的节点（默认 自动选择 -> 延迟最低的节点）。
     rules = [f"MATCH,{G_MANUAL}"]
 
     return {
@@ -848,9 +862,19 @@ def dump_yaml(obj) -> str:
                           default_flow_style=False, width=4096)
 
 
-def header_comment(nodes: list, origins: list, counts: dict,
-                   source_desc: str, commit: str | None) -> str:
+def header_comment(nodes: list, origins: list, labels: list, counts: dict,
+                   source_desc: str, commit: str | None,
+                   mode: str, country: str) -> str:
     now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    if mode == "only":
+        filt = f"仅保留 server 位于 {country} 的节点"
+    else:
+        filt = (f"排除 server 位于 {country} 的节点，保留其余全部"
+                f"（节点名前缀 = 国家码，XX = 未知）")
+    dist: dict = {}
+    for lb in labels:
+        dist[lb] = dist.get(lb, 0) + 1
+    dist_str = " / ".join(f"{k} {v}" for k, v in dist.items())
     lines = [
         "# " + "=" * 72,
         "# 本文件由 GitHub Actions 自动生成 —— 请勿手工修改，下次运行会被覆盖。",
@@ -860,10 +884,11 @@ def header_comment(nodes: list, origins: list, counts: dict,
         + (f"（{commit}）" if commit else ""),
         f"# 抓取范围 : {PREFIX}{' / '.join(WANT_DIRS)}",
         f"# 抓取方式 : {source_desc}",
-        f"# 过滤条件 : 仅保留 server 位于美国（{TARGET_COUNTRY}）的节点",
+        f"# 过滤条件 : {filt}",
         f"# 节点数   : {len(nodes)} 个（解析 {counts['解析出节点']}，去重后 "
         f"{counts['去重后节点']}，纯拷贝重复 {counts['sha重复']}，跨格式重复 "
-        f"{counts['语义重复']}，非美国丢弃 {counts['非美国丢弃']}）",
+        f"{counts['语义重复']}，丢弃 {counts['丢弃节点']}）",
+        f"# 国家分布 : {dist_str or '（无）'}",
         "# 分流规则 : 无（只有一条 MATCH 兜底，全部流量走「节点选择」）",
         "#",
         "# 节点来源（源文件 -> 节点名）:",
@@ -896,11 +921,16 @@ def git_commit_of(src_dir: str) -> str | None:
 
 def main() -> int:
     here = os.path.dirname(os.path.abspath(__file__))
-    root = os.path.dirname(here)          # 仓库根（脚本在 scripts/ 下）
+    root = os.path.dirname(here)          # 仓库根（脚本在 sub/ 下）
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(root, "main.yaml"))
     ap.add_argument("--report", default=os.path.join(root, "node_report.json"))
+    ap.add_argument("--mode", choices=["only", "exclude"], default="only",
+                    help="only=只保留 --country 的节点（默认）；"
+                         "exclude=排除 --country 的节点，保留其余全部")
+    ap.add_argument("--country", default=TARGET_COUNTRY,
+                    help=f"过滤依据的国家码（ISO 两位，默认 {TARGET_COUNTRY}）")
     ap.add_argument("--src-dir", default="",
                     help="本地稀疏检出的上游仓库目录；给了就不走网络抓取")
     ap.add_argument("--mmdb", default="",
@@ -908,6 +938,10 @@ def main() -> int:
     ap.add_argument("--timeout", type=int, default=30)
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+    country = args.country.strip().upper()
+    if len(country) != 2 or not country.isalpha():
+        print(f"[致命] --country 必须是两位 ISO 国家码，收到 {args.country!r}", file=sys.stderr)
+        return 2
 
     # ---- 1. 枚举要抓的文件 ----
     commit = None
@@ -967,28 +1001,38 @@ def main() -> int:
     for d in dup_sem:
         print(f"        重复(跨格式): {d['src']}  ==  {d['dup_of']}")
 
-    # ---- 4. 只保留美国 IP ----
+    # ---- 4. 按国家过滤（only=只留 target / exclude=排除 target）----
     db = open_mmdb(args.mmdb or None, timeout=min(args.timeout, 60))
     cache: dict = {}
-    kept, non_us = [], []
+    kept, labels, dropped_out = [], [], []
     for n in uniq:
-        cc, us_ips, all_ips = country_of(n["server"], db, cache)
-        if cc == TARGET_COUNTRY:
+        ccs, all_ips = country_of(n["server"], db, cache)
+        is_target = country in ccs
+        keep = is_target if args.mode == "only" else not is_target
+        if keep:
+            label = country if args.mode == "only" else (ccs[0] if ccs else "XX")
             kept.append(n)
-            print(f"  [US] {n['type']:<11} {fmt_addr(n['server'], n['port'])}"
-                  + (f"（解析到 {','.join(us_ips)}）" if not is_ip_literal(n["server"]) else ""))
+            labels.append(label)
+            extra = ""
+            if not is_ip_literal(n["server"]):
+                extra = (f"（域名解析到 {','.join(all_ips)} -> {','.join(ccs) or '未知'}）"
+                         if all_ips else "（域名未解析）")
+            print(f"  [保留 {label}] {n['type']:<11} {fmt_addr(n['server'], n['port'])}{extra}")
         else:
-            why = cc or ("域名未解析" if not is_ip_literal(n["server"]) and not all_ips
-                         else "国家未知")
-            non_us.append({"src": n.get("_src"), "type": n.get("type"),
-                           "server": n.get("server"), "port": n.get("port"),
-                           "country": cc, "reason": why,
-                           "resolved_ips": all_ips})
-            print(f"  [非美国 {why}] {n['type']} {fmt_addr(n['server'], n['port'])} <- {n.get('_src')}")
-    print(f"[3/6] 美国节点 {len(kept)} 个 / 非美国丢弃 {len(non_us)} 个")
+            if args.mode == "only":
+                why = ccs[0] if ccs else (
+                    "域名未解析" if not is_ip_literal(n["server"]) and not all_ips else "国家未知")
+            else:
+                why = f"位于 {country}（exclude 排除）"
+            dropped_out.append({"src": n.get("_src"), "type": n.get("type"),
+                                "server": n.get("server"), "port": n.get("port"),
+                                "country": ccs[0] if ccs else None, "countries": ccs,
+                                "reason": why, "resolved_ips": all_ips})
+            print(f"  [丢弃 {why}] {n['type']} {fmt_addr(n['server'], n['port'])} <- {n.get('_src')}")
+    print(f"[3/6] 保留 {len(kept)} 个（mode={args.mode} country={country}） / 丢弃 {len(dropped_out)} 个")
 
     if not kept:
-        print("\n[致命] 过滤后没有美国节点 —— 中止，不覆盖现有订阅。", file=sys.stderr)
+        print("\n[致命] 过滤后没有可保留的节点 —— 中止，不覆盖现有订阅。", file=sys.stderr)
         return 2
 
     # ---- 5. 裁字段 + 命名 + 组装 ----
@@ -1000,7 +1044,7 @@ def main() -> int:
 
     # assign_names() 会把 `_` 前缀的内部键清掉，源文件信息要**先**存下来
     origins = [n.get("_src") for n in kept]
-    assign_names(kept)
+    assign_names(kept, labels)
     cfg = build_config(kept)
     body = dump_yaml(cfg)
 
@@ -1008,8 +1052,8 @@ def main() -> int:
         "枚举文件": len(files),
         "解析出节点": len(raw),
         "去重后节点": len(uniq),
-        "美国节点": len(kept),
-        "非美国丢弃": len(non_us),
+        "保留节点": len(kept),
+        "丢弃节点": len(dropped_out),
         "sha重复": len(dup_sha),
         "语义重复": len(dup_sem),
         "裁掉字段": len(dropped),
@@ -1017,7 +1061,8 @@ def main() -> int:
         "整文件跳过": len(skipped),
         "部分跳过": len(node_notes),
     }
-    text_out = header_comment(kept, origins, counts, source_desc, commit) + body
+    text_out = header_comment(kept, origins, labels, counts, source_desc, commit,
+                              args.mode, country) + body
 
     print(f"[4/6] 节点清单:")
     for n in kept:
@@ -1037,8 +1082,10 @@ def main() -> int:
 
     # ---- 6. 落盘 ----
     by_type: dict = {}
-    for n in kept:
+    by_country: dict = {}
+    for n, lb in zip(kept, labels):
         by_type[n["type"]] = by_type.get(n["type"], 0) + 1
+        by_country[lb] = by_country.get(lb, 0) + 1
 
     report = {
         "generated_at": datetime.datetime.now(datetime.timezone.utc)
@@ -1049,14 +1096,17 @@ def main() -> int:
         "enumerate": source_desc,
         "source_prefix": PREFIX,
         "dirs": WANT_DIRS,
-        "target_country": TARGET_COUNTRY,
+        "filter": {"mode": args.mode, "country": country},
         "counts": counts,
         "by_type": by_type,
+        "by_country": by_country,
         # 用 origins 而不是 n["_src"]：assign_names() 已经把 `_` 前缀的键清掉了
         "nodes": [{"name": n["name"], "type": n["type"], "server": n["server"],
-                   "port": n["port"], "country": TARGET_COUNTRY, "src": origins[i]}
+                   "port": n["port"],
+                   "country": None if labels[i] == "XX" else labels[i],
+                   "src": origins[i]}
                   for i, n in enumerate(kept)],
-        "filtered_non_us": non_us,
+        "filtered_out": dropped_out,
         "duplicates_sha": dup_sha,
         "duplicates_semantic": dup_sem,
         "dropped_fields": dropped,
