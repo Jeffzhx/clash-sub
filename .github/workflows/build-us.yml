@@ -1,0 +1,122 @@
+name: build-us-subscription
+
+# 每天一次：抓取 GitLab free9999/ipupdate @ master 的 backup/img/1/2/ipp 下
+# clash.meta2 / hysteria / hysteria2 / quick / shadowquic 五个目录的全部配置
+# -> 统一转成 mihomo 节点 -> 只保留美国 IP -> 去重 -> 生成不带分流规则的
+# main.yaml，发布到本仓库的 us 分支（源码留在 main，产物在 us）。
+# 订阅地址（jsDelivr）：
+#   https://fastly.jsdelivr.net/gh/Jeffzhx/clash-sub@us/main.yaml
+
+on:
+  schedule:
+    # 每天 UTC 03:23 = 北京时间 11:23（避开整点，CI 排队少一些）。
+    # ⚠ GitHub 的定时任务**只在默认分支上跑**，所以本文件必须在 main 上。
+    - cron: '23 3 * * *'
+  push:
+    branches: [main]
+    # 只在「生成逻辑变了」时重建；产物推的是 us 分支，不会再次触发本 workflow。
+    paths:
+      - 'us/**'
+      - '.github/workflows/build-us.yml'
+  workflow_dispatch:          # 也能在 Actions 页面点一下手动跑
+
+# 把生成结果推送到 us 分支需要写权限
+permissions:
+  contents: write
+
+# 定时触发与手动触发撞一起时排队，不要叠跑
+concurrency:
+  group: build-us-subscription
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # 防止卡住的网络请求拖垮整次运行
+    timeout-minutes: 15
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install pyyaml maxminddb
+
+      # 首选一次 git 稀疏检出把 ipp 目录整体拉下来：只下载这一个子树的 blob，
+      # 不会像 raw URL 那样连续二十多个请求触发 GitLab 的 429 限流。
+      # 失败不阻断（continue-on-error）——下一步会自动回退到 raw URL 抓取。
+      - name: 拉取上游 ipp 目录（稀疏检出）
+        id: upstream
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --filter=blob:none --sparse \
+            https://gitlab.com/free9999/ipupdate.git "$RUNNER_TEMP/ipupdate"
+          git -C "$RUNNER_TEMP/ipupdate" sparse-checkout set backup/img/1/2/ipp
+          test -d "$RUNNER_TEMP/ipupdate/backup/img/1/2/ipp"
+          git -C "$RUNNER_TEMP/ipupdate" log -1 --format='上游 commit: %h %cI %s'
+
+      - name: 生成订阅
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          if [ -d "$RUNNER_TEMP/ipupdate/backup/img/1/2/ipp" ]; then
+            python us/build_us_sub.py --src-dir "$RUNNER_TEMP/ipupdate" \
+              --out "$RUNNER_TEMP/out/main.yaml" --report "$RUNNER_TEMP/out/node_report.json"
+          else
+            echo "::warning::稀疏检出不可用，回退为 GitLab API + raw 抓取"
+            python us/build_us_sub.py \
+              --out "$RUNNER_TEMP/out/main.yaml" --report "$RUNNER_TEMP/out/node_report.json"
+          fi
+
+      # 内核级校验：下载 mihomo 跑 `-t`，配置有任何非法字段/结构会在这里失败、不发布。
+      # 下载失败（GitHub 网络抖动）只告警不阻断 —— 生成脚本本身已做过白名单裁剪。
+      - name: 校验配置（mihomo -t）
+        run: |
+          set -uo pipefail
+          V="v1.19.35"
+          BASE="https://github.com/MetaCubeX/mihomo/releases/download/${V}"
+          ok=0
+          for name in "mihomo-linux-amd64-compatible-${V}.gz" "mihomo-linux-amd64-${V}.gz"; do
+            if curl -fsSL --retry 2 --max-time 120 "${BASE}/${name}" -o "$RUNNER_TEMP/mihomo.gz"; then
+              gunzip -f "$RUNNER_TEMP/mihomo.gz"
+              chmod +x "$RUNNER_TEMP/mihomo"
+              ok=1
+              break
+            fi
+          done
+          if [ "$ok" -eq 1 ]; then
+            "$RUNNER_TEMP/mihomo" -v | head -1
+            mkdir -p "$RUNNER_TEMP/kernel-test"
+            "$RUNNER_TEMP/mihomo" -t -f "$RUNNER_TEMP/out/main.yaml" -d "$RUNNER_TEMP/kernel-test"
+          else
+            echo "::warning::mihomo 下载失败，跳过内核校验"
+          fi
+
+      # 产物发布到孤儿分支 us：每次都是单提交（force push），源码永远只在 main。
+      # 推 us 不会触发本 workflow（on.push 只监听 main）。
+      - name: 发布到 us 分支
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/out"
+          git init -q -b us
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add main.yaml node_report.json
+          git commit -q -m "chore: 刷新美国节点订阅 $(date -u '+%Y-%m-%d %H:%M UTC')"
+          AUTH="$(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" push -f \
+            "https://github.com/${GITHUB_REPOSITORY}.git" us
+
+# 关于「定时任务会莫名其妙停掉」：
+#   GitHub 规定，公开仓库若连续 60 天没有任何活动，会自动禁用它的定时工作流。
+#   本 workflow 每天都会往 us 分支推一条提交（生成时间写进 main.yaml 头部，
+#   每次内容都不同、必然有提交），仓库不会进入 60 天静默期。
