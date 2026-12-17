@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-15T23:15:33+00:00",
+  "generated_at": "2026-12-17T09:56:58+00:00",
   "upstream": "https://gitlab.com/free9999/ipupdate @ master",
   "source": "ipp",
   "source_prefix": "backup/img/1/2/ipp/",
@@ -71,21 +71,21 @@
     {
       "name": "hy-2 🇺🇸",
       "type": "hysteria",
-      "server": "137.175.82.41",
+      "server": "137.175.82.42",
       "port": 25671,
       "src": "backup/img/1/2/ipp/hysteria/2/config.json"
     },
     {
       "name": "hy-3 🇺🇸",
       "type": "hysteria",
-      "server": "137.175.82.41",
+      "server": "137.175.82.43",
       "port": 25672,
       "src": "backup/img/1/2/ipp/hysteria/3/config.json"
     },
     {
       "name": "hy-4 🇺🇸",
       "type": "hysteria",
-      "server": "137.175.82.41",
+      "server": "137.175.82.44",
       "port": 25673,
       "src": "backup/img/1/2/ipp/hysteria/4/config.json"
     },
