@@ -1,0 +1,214 @@
+# ========================================================================
+# 本文件由 GitHub Actions 自动生成 —— 请勿手工修改，下次运行会被覆盖。
+#
+# 生成时间 : 2026-12-26 10:23 UTC
+# 数据源   : https://gitlab.com/free9999/ipupdate @ master（0066c38 2026-12-17T05:20:47Z）
+# 抓取范围 : backup/img/1/2/ipp/clash.meta2 / hysteria / hysteria2 / quick / shadowquic
+# 抓取方式 : 本地稀疏检出（--src-dir）
+# 过滤条件 : 仅保留 server 位于 US 的节点
+# 节点数   : 10 个（解析 20，去重后 15，纯拷贝重复 5，跨格式重复 0，丢弃 5）
+# 国家分布 : US 10
+# 分流规则 : 无（只有一条 MATCH 兜底，全部流量走「节点选择」）
+#
+# 节点来源（源文件 -> 节点名）:
+#   US-hy-1        hysteria    137.175.82.41:45678      <- backup/img/1/2/ipp/hysteria/1/config.json
+#   US-hy-2        hysteria    137.175.82.42:25671      <- backup/img/1/2/ipp/hysteria/2/config.json
+#   US-hy-3        hysteria    137.175.82.43:25672      <- backup/img/1/2/ipp/hysteria/3/config.json
+#   US-hy-4        hysteria    137.175.82.44:25673      <- backup/img/1/2/ipp/hysteria/4/config.json
+#   US-qk-1        hysteria    38.6.222.131:11008       <- backup/img/1/2/ipp/quick/1/config.yaml
+#   US-qk-2        hysteria    38.6.222.132:11008       <- backup/img/1/2/ipp/quick/2/config.yaml
+#   US-qk-3        hysteria    204.202.24.21:35678      <- backup/img/1/2/ipp/quick/3/config.yaml
+#   US-qk-4        hysteria    204.202.24.22:35678      <- backup/img/1/2/ipp/quick/4/config.yaml
+#   US-sq-1        shadowquic  198.247.0.165:25443      <- backup/img/1/2/ipp/shadowquic/1/client.yaml
+#   US-sq-2        shadowquic  142.249.37.83:52889      <- backup/img/1/2/ipp/shadowquic/2/client.yaml
+#
+# 这些是公开的免费节点，随时可能失效或变慢 —— 自动选择组会自己挑活的。
+# ========================================================================
+log-level: info
+mode: rule
+ipv6: true
+unified-delay: true
+tcp-concurrent: true
+dns:
+  enable: true
+  ipv6: true
+  enhanced-mode: fake-ip
+  fake-ip-range: 198.18.0.1/16
+  respect-rules: true
+  default-nameserver:
+  - 223.5.5.5
+  - 119.29.29.29
+  nameserver:
+  - https://dns.alidns.com/dns-query
+  - https://doh.pub/dns-query
+  proxy-server-nameserver:
+  - https://dns.alidns.com/dns-query
+  - https://doh.pub/dns-query
+  fallback:
+  - https://1.1.1.1/dns-query
+  - https://8.8.8.8/dns-query
+  fallback-filter:
+    geoip: true
+    geoip-code: CN
+    ipcidr:
+    - 240.0.0.0/4
+    - 0.0.0.0/32
+proxies:
+- name: US-hy-1
+  type: hysteria
+  server: 137.175.82.41
+  port: 45678
+  protocol: udp
+  up: 11
+  down: 55
+  auth-str: dongtaiwang.com
+  sni: bing.com
+  skip-cert-verify: true
+  alpn:
+  - h3
+  hop-interval: 120
+- name: US-hy-2
+  type: hysteria
+  server: 137.175.82.42
+  port: 25671
+  protocol: udp
+  up: 11
+  down: 55
+  auth-str: dongtaiwang.com
+  sni: bing.com
+  skip-cert-verify: true
+  alpn:
+  - h3
+  hop-interval: 120
+- name: US-hy-3
+  type: hysteria
+  server: 137.175.82.43
+  port: 25672
+  protocol: udp
+  up: 11
+  down: 55
+  auth-str: dongtaiwang.com
+  sni: bing.com
+  skip-cert-verify: true
+  alpn:
+  - h3
+  hop-interval: 120
+- name: US-hy-4
+  type: hysteria
+  server: 137.175.82.44
+  port: 25673
+  protocol: udp
+  up: 11
+  down: 55
+  auth-str: dongtaiwang.com
+  sni: bing.com
+  skip-cert-verify: true
+  alpn:
+  - h3
+  hop-interval: 120
+- name: US-qk-1
+  type: hysteria
+  server: 38.6.222.131
+  port: 11008
+  auth-str: dongtaiwang.com
+  sni: bing.com
+  skip-cert-verify: true
+  alpn:
+  - h3
+  protocol: udp
+  up: 11
+  down: 55
+- name: US-qk-2
+  type: hysteria
+  server: 38.6.222.132
+  port: 11008
+  auth-str: dongtaiwang.com
+  sni: bing.com
+  skip-cert-verify: true
+  alpn:
+  - h3
+  protocol: udp
+  up: 11
+  down: 55
+- name: US-qk-3
+  type: hysteria
+  server: 204.202.24.21
+  port: 35678
+  auth-str: dongtaiwang.com
+  up: 20
+  down: 20
+  sni: www.bing.com
+  skip-cert-verify: true
+  alpn:
+  - h3
+  protocol: udp
+- name: US-qk-4
+  type: hysteria
+  server: 204.202.24.22
+  port: 35678
+  auth-str: dongtaiwang.com
+  up: 20
+  down: 20
+  sni: www.bing.com
+  skip-cert-verify: true
+  alpn:
+  - h3
+  protocol: udp
+- name: US-sq-1
+  type: shadowquic
+  server: 198.247.0.165
+  port: 25443
+  username: dongtaiwang.com
+  password: dongtaiwang.com
+  sni: www.yahoo.com
+  alpn:
+  - h3
+  zero-rtt: true
+  congestion-controller: bbr
+  udp-over-stream: false
+- name: US-sq-2
+  type: shadowquic
+  server: 142.249.37.83
+  port: 52889
+  username: dongtaiwang.com
+  password: dongtaiwang.com
+  sni: www.yahoo.com
+  alpn:
+  - h3
+  zero-rtt: true
+  congestion-controller: bbr
+  udp-over-stream: false
+proxy-groups:
+- name: 节点选择
+  type: select
+  proxies:
+  - 自动选择
+  - US-hy-1
+  - US-hy-2
+  - US-hy-3
+  - US-hy-4
+  - US-qk-1
+  - US-qk-2
+  - US-qk-3
+  - US-qk-4
+  - US-sq-1
+  - US-sq-2
+- name: 自动选择
+  type: url-test
+  url: https://www.gstatic.com/generate_204
+  interval: 300
+  tolerance: 50
+  lazy: false
+  proxies:
+  - US-hy-1
+  - US-hy-2
+  - US-hy-3
+  - US-hy-4
+  - US-qk-1
+  - US-qk-2
+  - US-qk-3
+  - US-qk-4
+  - US-sq-1
+  - US-sq-2
+rules:
+- MATCH,节点选择

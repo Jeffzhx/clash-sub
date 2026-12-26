@@ -1,0 +1,230 @@
+{
+  "generated_at": "2026-12-26T10:23:26+00:00",
+  "upstream": "https://gitlab.com/free9999/ipupdate @ master",
+  "upstream_commit": "0066c38 2026-12-17T05:20:47Z",
+  "fetch_mode": "local-src-dir",
+  "enumerate": "本地稀疏检出（--src-dir）",
+  "source_prefix": "backup/img/1/2/ipp/",
+  "dirs": [
+    "clash.meta2",
+    "hysteria",
+    "hysteria2",
+    "quick",
+    "shadowquic"
+  ],
+  "filter": {
+    "mode": "only",
+    "country": "US"
+  },
+  "counts": {
+    "枚举文件": 20,
+    "解析出节点": 20,
+    "去重后节点": 15,
+    "保留节点": 10,
+    "丢弃节点": 5,
+    "sha重复": 5,
+    "语义重复": 0,
+    "裁掉字段": 0,
+    "解析失败": 0,
+    "整文件跳过": 0,
+    "部分跳过": 0
+  },
+  "by_type": {
+    "hysteria": 8,
+    "shadowquic": 2
+  },
+  "by_country": {
+    "US": 10
+  },
+  "nodes": [
+    {
+      "name": "US-hy-1",
+      "type": "hysteria",
+      "server": "137.175.82.41",
+      "port": 45678,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/hysteria/1/config.json"
+    },
+    {
+      "name": "US-hy-2",
+      "type": "hysteria",
+      "server": "137.175.82.42",
+      "port": 25671,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/hysteria/2/config.json"
+    },
+    {
+      "name": "US-hy-3",
+      "type": "hysteria",
+      "server": "137.175.82.43",
+      "port": 25672,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/hysteria/3/config.json"
+    },
+    {
+      "name": "US-hy-4",
+      "type": "hysteria",
+      "server": "137.175.82.44",
+      "port": 25673,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/hysteria/4/config.json"
+    },
+    {
+      "name": "US-qk-1",
+      "type": "hysteria",
+      "server": "38.6.222.131",
+      "port": 11008,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/quick/1/config.yaml"
+    },
+    {
+      "name": "US-qk-2",
+      "type": "hysteria",
+      "server": "38.6.222.132",
+      "port": 11008,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/quick/2/config.yaml"
+    },
+    {
+      "name": "US-qk-3",
+      "type": "hysteria",
+      "server": "204.202.24.21",
+      "port": 35678,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/quick/3/config.yaml"
+    },
+    {
+      "name": "US-qk-4",
+      "type": "hysteria",
+      "server": "204.202.24.22",
+      "port": 35678,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/quick/4/config.yaml"
+    },
+    {
+      "name": "US-sq-1",
+      "type": "shadowquic",
+      "server": "198.247.0.165",
+      "port": 25443,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/shadowquic/1/client.yaml"
+    },
+    {
+      "name": "US-sq-2",
+      "type": "shadowquic",
+      "server": "142.249.37.83",
+      "port": 52889,
+      "country": "US",
+      "src": "backup/img/1/2/ipp/shadowquic/2/client.yaml"
+    }
+  ],
+  "filtered_out": [
+    {
+      "src": "backup/img/1/2/ipp/clash.meta2/1/config.yaml",
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221,
+      "country": "FR",
+      "countries": [
+        "FR"
+      ],
+      "reason": "FR",
+      "resolved_ips": [
+        "62.210.70.191"
+      ]
+    },
+    {
+      "src": "backup/img/1/2/ipp/hysteria2/1/config.json",
+      "type": "hysteria2",
+      "server": "2001:bc8:32d7:17b::4",
+      "port": 22000,
+      "country": "FR",
+      "countries": [
+        "FR"
+      ],
+      "reason": "FR",
+      "resolved_ips": [
+        "2001:bc8:32d7:17b::4"
+      ]
+    },
+    {
+      "src": "backup/img/1/2/ipp/hysteria2/2/config.json",
+      "type": "hysteria2",
+      "server": "2001:bc8:32d7:17b::6",
+      "port": 22000,
+      "country": "FR",
+      "countries": [
+        "FR"
+      ],
+      "reason": "FR",
+      "resolved_ips": [
+        "2001:bc8:32d7:17b::6"
+      ]
+    },
+    {
+      "src": "backup/img/1/2/ipp/hysteria2/3/config.json",
+      "type": "hysteria2",
+      "server": "2001:bc8:32d7:17b::7",
+      "port": 22000,
+      "country": "FR",
+      "countries": [
+        "FR"
+      ],
+      "reason": "FR",
+      "resolved_ips": [
+        "2001:bc8:32d7:17b::7"
+      ]
+    },
+    {
+      "src": "backup/img/1/2/ipp/hysteria2/4/config.json",
+      "type": "hysteria2",
+      "server": "2001:bc8:32d7:17b::8",
+      "port": 22000,
+      "country": "FR",
+      "countries": [
+        "FR"
+      ],
+      "reason": "FR",
+      "resolved_ips": [
+        "2001:bc8:32d7:17b::8"
+      ]
+    }
+  ],
+  "duplicates_sha": [
+    {
+      "src": "backup/img/1/2/ipp/clash.meta2/2/config.yaml",
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
+    },
+    {
+      "src": "backup/img/1/2/ipp/clash.meta2/3/config.yaml",
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
+    },
+    {
+      "src": "backup/img/1/2/ipp/clash.meta2/4/config.yaml",
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
+    },
+    {
+      "src": "backup/img/1/2/ipp/clash.meta2/5/config.yaml",
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
+    },
+    {
+      "src": "backup/img/1/2/ipp/clash.meta2/6/config.yaml",
+      "type": "hysteria",
+      "server": "62.210.70.191",
+      "port": 33221
+    }
+  ],
+  "duplicates_semantic": [],
+  "dropped_fields": [],
+  "errors": [],
+  "skipped": [],
+  "partial_skips": []
+}
